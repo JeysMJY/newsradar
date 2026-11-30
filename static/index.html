@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar Sentimen Berita</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--paper:#edf0f3;--ink:#12202e;--muted:#5d6b79;--card:#fff;--line:#d5dbe2;--pos:#17805a;--neg:#be3a34;--neu:#6b7785;--accent:#1f4e9c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,"Segoe UI",sans-serif}
+header{background:var(--ink);color:#fff;padding:14px 24px;display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center}
+header h1{font-size:1.15rem;margin:0;font-weight:700;letter-spacing:.01em}
+header label{display:flex;align-items:center;gap:6px;font-size:.85rem;color:#c8d2dc}
+select,input,button{font:inherit;border-radius:6px;border:1px solid var(--line);padding:6px 10px;background:#fff;color:var(--ink)}
+header select{background:#1d2f40;color:#fff;border-color:#3a4f63}
+button{cursor:pointer;font-weight:600}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #7aa7ff;outline-offset:2px}
+.sw{position:relative;width:46px;height:26px}
+.sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:2}
+.sw i{position:absolute;inset:0;background:#3a4f63;border-radius:20px;transition:.2s}
+.sw i:after{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+i{background:var(--pos)}.sw input:checked+i:after{left:23px}
+#stat{margin-left:auto;font-size:.85rem;color:#c8d2dc}
+#stat.busy{color:#ffd37a}
+main{max-width:1320px;margin:0 auto;padding:20px 24px 48px;display:grid;gap:18px}
+.banner{border-left:12px solid var(--neu);background:#e3e8ec;padding:22px 28px;display:grid;grid-template-columns:1fr auto;gap:8px 32px;border-radius:4px}
+.banner.positive{border-color:var(--pos);background:#dcf0e6}.banner.negative{border-color:var(--neg);background:#f7e0de}
+.banner h2{margin:0;font-size:clamp(1.5rem,3.2vw,2.4rem);line-height:1.1;font-weight:700}
+.banner.positive h2,.banner.positive .idx{color:var(--pos)}.banner.negative h2,.banner.negative .idx{color:var(--neg)}
+.banner .idx{grid-row:1/3;grid-column:2;text-align:right;font-size:3.4rem;font-weight:700;line-height:1}
+.banner .idx small{display:block;font-size:.78rem;font-weight:500;color:var(--muted)}
+.banner p{margin:0;max-width:78ch}
+.dod{font-weight:600}
+.kw{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;margin-top:6px}
+.kw div>b{font-size:.85rem;display:block;margin-bottom:4px}
+.chip{display:inline-block;margin:0 5px 5px 0;padding:2px 10px;border-radius:20px;font-size:.85rem;background:#fff}
+.kw .p .chip{border:1px solid var(--pos)}.kw .n .chip{border:1px solid var(--neg)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.metrics .card b{display:block;font-size:1.9rem;line-height:1.15}
+.metrics .card span{color:var(--muted);font-size:.85rem}
+.row{display:grid;grid-template-columns:1.7fr 1fr;gap:18px}
+.row2{display:grid;grid-template-columns:1.7fr 1fr;gap:18px;align-items:start}
+h3{margin:0 0 10px;font-size:1rem}
+.chartbox{position:relative;height:290px}
+#feed{list-style:none;margin:0;padding:0;max-height:640px;overflow:auto}
+#feed li{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line);border-left:4px solid var(--neu);padding-left:12px}
+#feed li.positive{border-left-color:var(--pos)}#feed li.negative{border-left-color:var(--neg)}
+#feed li.fresh{animation:fresh 1.6s ease-out}
+@keyframes fresh{from{background:#fff4c9}to{background:transparent}}
+#feed a{color:var(--ink);text-decoration:none;font-weight:600;grid-column:1/-1}
+#feed a:hover{text-decoration:underline}
+.meta{font-size:.82rem;color:var(--muted)}
+.badge{font-size:.78rem;font-weight:700;color:#fff;border-radius:4px;padding:1px 8px;background:var(--neu)}
+.badge.positive{background:var(--pos)}.badge.negative{background:var(--neg)}
+aside{display:grid;gap:18px}
+.src{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:.88rem}
+.src span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.src button{padding:0 8px;color:var(--neg)}
+.form{display:grid;gap:6px;margin-top:10px}
+.inline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.empty{color:var(--muted);padding:14px 0}
+@media(max-width:900px){.row,.row2{grid-template-columns:1fr}.banner{grid-template-columns:1fr}.banner .idx{grid-row:auto;grid-column:1;text-align:left}.kw{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Radar Sentimen Berita</h1>
+  <label>Live Monitoring <span class="sw"><input type="checkbox" id="live"><i></i></span></label>
+  <label>Interval <select id="interval"><option value="30">30 detik</option><option value="60">1 menit</option><option value="300">5 menit</option></select></label>
+  <label>Mode <select id="mode"><option value="mimd">MIMD (paralel)</option><option value="sisd">SISD (sekuensial)</option></select></label>
+  <label>Worker <select id="workers"></select></label>
+  <button class="primary" id="pollNow">Ambil sekarang</button>
+  <div id="stat">Menghubungkan…</div>
+</header>
+<main>
+  <section id="banner" class="banner">
+    <h2 id="bTitle">Memuat…</h2><div class="idx"><span id="bIdx">0</span><small>indeks sentimen (−100 s.d. +100)</small></div>
+    <p id="bDesc"></p><p class="dod" id="bDod"></p>
+    <div class="kw"><div class="p"><b>Pemicu berita positif</b><span id="kwPos"></span></div><div class="n"><b>Pemicu berita negatif</b><span id="kwNeg"></span></div></div>
+  </section>
+  <section class="metrics">
+    <div class="card"><b id="mTotal">0</b><span>Total artikel hari ini</span></div>
+    <div class="card"><b id="mPos" style="color:var(--pos)">0%</b><span>Positif</span></div>
+    <div class="card"><b id="mNeu" style="color:var(--neu)">0%</b><span>Netral</span></div>
+    <div class="card"><b id="mNeg" style="color:var(--neg)">0%</b><span>Negatif</span></div>
+    <div class="card"><b id="mSpeed">–</b><span>Speedup MIMD vs SISD</span></div>
+  </section>
+  <section class="row">
+    <div class="card"><h3>Indeks sentimen per jam: hari ini vs kemarin</h3><div class="chartbox"><canvas id="cLine"></canvas></div></div>
+    <div class="card"><h3>Waktu eksekusi SISD vs MIMD (detik)</h3><div class="chartbox"><canvas id="cBar"></canvas></div></div>
+  </section>
+  <section class="row2">
+    <div class="card"><h3>Live feed</h3><ul id="feed"></ul><div class="empty" id="feedEmpty">Belum ada artikel. Klik “Ambil sekarang” atau aktifkan Live Monitoring.</div></div>
+    <aside>
+      <div class="card"><h3>Benchmark SISD vs MIMD</h3>
+        <div class="inline"><label>Artikel <input id="bn" type="number" value="48" min="8" max="300" style="width:80px"></label><button class="primary" id="bRun">Jalankan</button></div>
+        <p class="meta" id="bOut">Memakai artikel terbaru di database (diulang bila kurang) dan jumlah worker di atas.</p></div>
+      <div class="card"><h3>Sumber RSS</h3><div id="srcs"></div>
+        <div class="form"><select id="preset"></select><button id="addPreset">Tambah preset</button>
+        <input id="sName" placeholder="Nama media"><input id="sUrl" placeholder="https://contoh.com/rss.xml"><button id="addSrc">Tambah URL RSS</button></div></div>
+      <div class="card"><h3>Ekspor laporan hari ini</h3><div class="inline"><a href="/api/export?fmt=csv"><button>CSV</button></a><a href="/api/export?fmt=xlsx"><button>Excel</button></a></div></div>
+    </aside>
+  </section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const api=(u,o)=>fetch(u,o).then(r=>r.json());
+const post=(u,b)=>api(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
+const LBL={positive:'Positif',neutral:'Netral',negative:'Negatif'};
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let lineC,barC;
+
+function chips(sel,list){const el=$(sel);el.replaceChildren();
+  if(!list.length){el.textContent='–';return}
+  list.forEach(([w,c])=>{const s=document.createElement('span');s.className='chip';s.textContent=`${w} (${c})`;el.append(s)})}
+
+function render(s){
+  $('#banner').className='banner '+s.status.key;
+  $('#bTitle').textContent=s.status.title;
+  $('#bIdx').textContent=(s.today.index>0?'+':'')+s.today.index;
+  $('#bDesc').textContent=s.conclusion||s.status.desc;
+  $('#bDod').textContent=s.dod?(({Membaik:'▲ ',Memburuk:'▼ ',Stabil:'● '})[s.dod.direction]+s.dod.text):'Belum ada data kemarin untuk dibandingkan.';
+  chips('#kwPos',s.keywords.positive);chips('#kwNeg',s.keywords.negative);
+  $('#mTotal').textContent=s.today.total;
+  $('#mPos').textContent=s.today.pct.pos+'%';$('#mNeu').textContent=s.today.pct.neu+'%';$('#mNeg').textContent=s.today.pct.neg+'%';
+  $('#mSpeed').textContent=s.benchmark.speedup?s.benchmark.speedup+'×':'–';
+  lineC.data.labels=s.hourly.labels;
+  lineC.data.datasets[0].data=s.hourly.today;lineC.data.datasets[1].data=s.hourly.ma;lineC.data.datasets[2].data=s.hourly.yesterday;
+  lineC.update();
+  const b=s.benchmark;
+  barC.data.labels=[b.sisd?'SISD (1 proses)':'SISD',b.mimd?`MIMD (${b.mimd.workers} proses)`:'MIMD'];
+  barC.data.datasets[0].data=[b.sisd?+b.sisd.seconds.toFixed(2):0,b.mimd?+b.mimd.seconds.toFixed(2):0];
+  barC.update();
+}
+
+function addArticle(a,fresh){
+  $('#feedEmpty').hidden=true;
+  const li=document.createElement('li');li.className=a.label+(fresh?' fresh':'');
+  const link=document.createElement('a');link.href=a.url||'#';link.target='_blank';link.rel='noopener';link.textContent=a.title;
+  const meta=document.createElement('span');meta.className='meta';
+  meta.textContent=`${a.source} · ${new Date(a.published_ts*1000).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}`;
+  const bd=document.createElement('span');bd.className='badge '+a.label;bd.textContent=`${LBL[a.label]} ${(a.score*100).toFixed(0)}%`;
+  li.append(link,bd,meta);
+  const feed=$('#feed');feed.prepend(li);while(feed.children.length>120)feed.lastChild.remove();
+}
+
+function renderStatus(st){
+  $('#live').checked=st.live;$('#interval').value=st.interval;$('#mode').value=st.mode;
+  if(!$('#workers').options.length)for(let w=2;w<=st.cpu_count;w*=2)$('#workers').add(new Option(w+(w==st.cpu_count?' (semua core)':''),w));
+  if(![...$('#workers').options].some(o=>+o.value==st.cpu_count))$('#workers').add(new Option(st.cpu_count+' (semua core)',st.cpu_count));
+  $('#workers').value=st.workers;$('#workers').disabled=st.mode!=='mimd';
+  const el=$('#stat');el.className=st.busy?'busy':'';
+  const t=st.last_run?new Date(st.last_run*1000).toLocaleTimeString('id-ID'):'–';
+  el.textContent=st.busy?'Memproses artikel… (pertama kali: model diunduh/dimuat)':
+    st.last_error?'Galat: '+st.last_error:`${st.live?'Live aktif':'Live mati'} · cek terakhir ${t} · ${st.last_new} artikel baru`;
+}
+
+function renderSources(list){const el=$('#srcs');el.replaceChildren();
+  list.forEach(s=>{const d=document.createElement('div');d.className='src';
+    const n=document.createElement('span');n.textContent=s.name;n.title=s.url;
+    const x=document.createElement('button');x.textContent='Hapus';x.setAttribute('aria-label','Hapus '+s.name);
+    x.onclick=()=>api('/api/sources/'+s.id,{method:'DELETE'}).then(renderSources);
+    d.append(n,x);el.append(d)});
+  if(!list.length)el.innerHTML='<div class="empty">Belum ada sumber RSS.</div>'}
+
+function initCharts(){
+  Chart.defaults.font.family='"Instrument Sans",system-ui,sans-serif';
+  const ln=(label,color,extra={})=>({label,data:[],borderColor:color,backgroundColor:color,tension:.3,spanGaps:true,pointRadius:2,...extra});
+  lineC=new Chart($('#cLine'),{type:'line',data:{labels:[],datasets:[ln('Hari ini',css('--accent'),{borderWidth:3}),
+    ln('Moving avg 3 jam',css('--pos'),{borderDash:[6,4],pointRadius:0}),ln('Kemarin','#9aa6b2',{borderWidth:1.5})]},
+    options:{maintainAspectRatio:false,scales:{y:{min:-100,max:100,title:{display:true,text:'Indeks'}}},interaction:{mode:'index',intersect:false}}});
+  barC=new Chart($('#cBar'),{type:'bar',data:{labels:['SISD','MIMD'],datasets:[{data:[0,0],backgroundColor:['#6b7785',css('--accent')]}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+}
+
+async function init(){
+  initCharts();
+  const st=await api('/api/state');
+  renderStatus(st.status);renderSources(st.sources);render(st.summary);
+  st.presets.forEach((p,i)=>$('#preset').add(new Option(p.name,i)));window._presets=st.presets;
+  (await api('/api/articles?limit=60')).reverse().forEach(a=>addArticle(a,false));
+  const es=new EventSource('/api/stream');
+  es.addEventListener('article',e=>addArticle(JSON.parse(e.data),true));
+  es.addEventListener('summary',e=>render(JSON.parse(e.data)));
+  es.addEventListener('status',e=>renderStatus(JSON.parse(e.data)));
+  es.onerror=()=>{$('#stat').textContent='Koneksi live terputus, mencoba lagi…'};
+}
+const ctl=()=>post('/api/control',{live:$('#live').checked,interval:+$('#interval').value,mode:$('#mode').value,workers:+$('#workers').value});
+['live','interval','mode','workers'].forEach(id=>$('#'+id).addEventListener('change',ctl));
+$('#pollNow').onclick=()=>post('/api/poll-now');
+$('#addPreset').onclick=()=>{const p=window._presets[$('#preset').value];post('/api/sources',p).then(renderSources)};
+$('#addSrc').onclick=()=>{const u=$('#sUrl').value.trim();if(!u)return;
+  post('/api/sources',{name:$('#sName').value||u,url:u}).then(r=>{if(r.detail)alert(r.detail);else{renderSources(r);$('#sUrl').value='';$('#sName').value=''}})};
+$('#bRun').onclick=async()=>{const b=$('#bRun');b.disabled=true;$('#bOut').textContent='Menjalankan SISD lalu MIMD… (bisa memakan waktu)';
+  const r=await post('/api/benchmark',{n:+$('#bn').value,workers:+$('#workers').value});
+  $('#bOut').textContent=r.error||`${r.n} artikel — SISD ${r.sisd.toFixed(2)} dtk, MIMD (${r.workers} proses) ${r.mimd.toFixed(2)} dtk, speedup ${r.speedup}×`;b.disabled=false};
+init();
+</script>
+</body>
+</html>
