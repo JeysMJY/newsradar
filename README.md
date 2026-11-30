@@ -2,6 +2,10 @@
 
 Aplikasi web untuk memantau artikel dari RSS media Indonesia, mengelompokkan sentimen artikel dengan model IndoBERT/RoBERTa, dan melihat ringkasan tren secara real time. Aplikasi berjalan lokal menggunakan FastAPI dan SQLite.
 
+## Tampilan aplikasi
+
+![Tangkapan layar dashboard Radar Sentimen Berita](static/dashboard.png)
+
 ## Fitur
 
 - Mengambil artikel dari sumber RSS secara manual atau berkala.

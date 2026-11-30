@@ -49,3 +49,6 @@ model_cache/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+
+.browser-temp
